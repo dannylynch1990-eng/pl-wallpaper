@@ -14,4 +14,6 @@ const fixtures=fpl.filter(f=>f.kickoff_time&&!f.started).sort((a,b)=>a.kickoff_t
 fs.writeFileSync('data.json',JSON.stringify({table,fixtures,note:'Updated '+uk(new Date(),{day:'numeric',month:'short',year:'numeric'})}));
 const repo=process.env.GITHUB_REPOSITORY??'OWNER/REPO',branch=process.env.GITHUB_REF_NAME??'main';
 // The changing ?v= stops the TV showing an old cached picture.
-fs.writeFileSync('wallpaper.json',JSON.stringify([{location:'Premier League',title:'Table and fixtures',url_img:`https://raw.githubusercontent.com/${repo}/${branch}/wallpaper.jpg?v=${Date.now()}`}],null,2)+'\n');
+const url=`https://raw.githubusercontent.com/${repo}/${branch}/wallpaper.jpg?v=${Date.now()}`;
+fs.writeFileSync('wallpaper.json',JSON.stringify([{location:'Premier League',title:'Table and fixtures',url_img:url}],null,2)+'\n'); // Projectivy Overflight
+fs.writeFileSync('wallpaper.csv',`url,description\n"${url}",""\n`); // Aerial Views screensaver
