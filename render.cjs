@@ -1,4 +1,4 @@
-// usage: node render.cjs data.json wallpaper.jpg
+// usage: node render.cjs data.json wallpaper.jpg [home]
 const {chromium}=require(process.env.CI?'playwright-core':'playwright'),fs=require('fs'),path=require('path');
 const d=JSON.parse(fs.readFileSync(process.argv[2]));
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -7,7 +7,8 @@ const zone=i=>i<4?'#2f7bff':i==4?'#ff9f1c':i>16?'#e4002b':'transparent';
 const bg=d.photos?.[0]?`background-image:linear-gradient(90deg,rgba(4,12,38,.72),rgba(4,12,38,.45) 50%,rgba(4,12,38,.8)),url(${img(d.photos[0].file)})`:'background:linear-gradient(135deg,#0a1f5c,#040c26 60%,#3a0716)';
 let day='';
 const fx=d.fixtures.slice(0,10).map(f=>{const h=f.day!==day?`<h3>${esc(day=f.day)}</h3>`:'';return h+`<div class=f><b>${esc(f.home)}</b><i>${esc(f.time)}</i><b>${esc(f.away)}</b></div>`}).join('');
-const html=`<style>*{box-sizing:border-box;margin:0}body{width:1920px;height:1080px;font-family:Inter;color:#fff;${bg};background-size:cover;background-position:center;position:relative}
+const home=process.argv[4]==='home';
+let html=`<style>*{box-sizing:border-box;margin:0}body{width:1920px;height:1080px;font-family:Inter;color:#fff;${bg};background-size:cover;background-position:center;position:relative}
 .p{position:absolute;top:64px;background:rgba(5,14,44,.95);border-radius:10px;overflow:hidden}
 .h{background:linear-gradient(90deg,#0b3fae,#0b2a78 65%,#d0021b 65.3%);padding:12px 22px;font-weight:800;font-size:25px}
 #t{right:64px;width:680px}#x{left:64px;width:600px;padding-bottom:14px}
@@ -20,6 +21,18 @@ h3{font-size:17px;color:#ffd23f;padding:12px 22px 5px}.f{display:grid;grid-templ
 <div class=s>${(d.photos||[]).slice(1,4).map(p=>`<div style="background-image:url(${img(p.file)})"><span>${esc(p.name)}</span></div>`).join('')}</div>
 <div class=p id=t><div class=h>PREMIER LEAGUE TABLE</div><table><tr><th><th class=n>Team<th>P<th>W<th>D<th>L<th>GD<th>Pts</tr>${d.table.map((r,i)=>`<tr><td style="--z:${zone(i)}">${i+1}<td class=n>${esc(r.team)}<td>${r.p}<td>${r.w}<td>${r.d}<td>${r.l}<td>${r.gd>0?'+':''}${r.gd}<td>${r.pts}</tr>`).join('')}</table></div>
 <div id=c>${esc(d.note||'')}</div>`;
+// Home version: keeps clear of TV Launcher's clock, two rows of app icons and its bottom-right button.
+if(home){
+  const half=(a,o)=>`<table><tr><th><th class=n>Team<th>P<th>GD<th>Pts</tr>${a.map((r,i)=>`<tr><td style="--z:${zone(i+o)}">${i+o+1}<td class=n>${esc(r.team)}<td>${r.p}<td>${r.gd>0?'+':''}${r.gd}<td>${r.pts}</tr>`).join('')}</table>`;
+  const day=f=>esc(f.day.split(' ').map((w,i)=>i===1?w:w.slice(0,3)).join(' '));
+  html=html.slice(0,html.indexOf('</style>'))+`
+#t{left:740px;right:auto;top:535px;width:1116px}#t .c{display:grid;grid-template-columns:1fr 1fr;gap:16px}td,th{height:36px}
+#x{left:64px;top:818px;width:640px;padding-bottom:4px}.h{padding:7px 22px;font-size:22px}
+.f{grid-template-columns:110px 1fr 76px 1fr;height:35px;padding:0 14px;font-size:18px}.f span{color:#ffd23f;font-size:15px;font-weight:600}.f b:first-child{text-align:left}.f b:nth-child(2){text-align:right}
+#c{left:740px;right:auto;bottom:62px}</style><canvas id=cv width=1920 height=1080 style='position:absolute;left:0;top:0'></canvas>
+<div class=p id=x><div class=h>UPCOMING FIXTURES</div>${d.fixtures.slice(0,5).map(f=>`<div class=f><span>${day(f)}</span><b>${esc(f.home)}</b><i>${esc(f.time)}</i><b>${esc(f.away)}</b></div>`).join('')}</div>
+<div class=p id=t><div class=h>PREMIER LEAGUE TABLE</div><div class=c>${half(d.table.slice(0,10),0)}${half(d.table.slice(10),10)}</div></div><div id=c>${esc(d.note||'')}</div>`;
+}
 (async()=>{const b=await chromium.launch(process.env.CI?{channel:'chrome'}:{}),p=await b.newPage({viewport:{width:1920,height:1080}});await p.setContent(html);await p.evaluate(()=>document.fonts.ready);if(!d.photos)await p.evaluate(()=>{
 const c=document.getElementById('cv').getContext('2d');let s=7;const R=()=>(s=(s*16807)%2147483647)/2147483647;
 let g=c.createLinearGradient(0,0,0,620);g.addColorStop(0,'#030818');g.addColorStop(1,'#16357f');c.fillStyle=g;c.fillRect(0,0,1920,1080);

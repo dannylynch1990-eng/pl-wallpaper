@@ -3,3 +3,5 @@ Redraws `wallpaper.jpg` every morning with the current table and next 10 fixture
 For the free Aerial Views screensaver, add the raw link to `wallpaper.csv` as a custom feed.
 Or point Projectivy's Overflight plugin at the raw link to `wallpaper.json`.
 To refresh it by hand: Actions > Update wallpaper > Run workflow.
+
+`home.jpg` is the version for a TV home screen (TV Launcher's custom wallpaper link).
