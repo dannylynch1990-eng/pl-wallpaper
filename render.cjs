@@ -1,4 +1,4 @@
-// usage: node render.cjs data.json wallpaper.jpg [home]
+// usage: node render.cjs data.json wallpaper.jpg [home|phone]
 const {chromium}=require(process.env.CI?'playwright-core':'playwright'),fs=require('fs'),path=require('path');
 const d=JSON.parse(fs.readFileSync(process.argv[2]));
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -7,7 +7,7 @@ const zone=i=>i<4?'#2f7bff':i==4?'#ff9f1c':i>16?'#e4002b':'transparent';
 const bg=d.photos?.[0]?`background-image:linear-gradient(90deg,rgba(4,12,38,.72),rgba(4,12,38,.45) 50%,rgba(4,12,38,.8)),url(${img(d.photos[0].file)})`:'background:linear-gradient(135deg,#0a1f5c,#040c26 60%,#3a0716)';
 let day='';
 const fx=d.fixtures.slice(0,10).map(f=>{const h=f.day!==day?`<h3>${esc(day=f.day)}</h3>`:'';return h+`<div class=f><b>${esc(f.home)}</b><i>${esc(f.time)}</i><b>${esc(f.away)}</b></div>`}).join('');
-const home=process.argv[4]==='home';
+const home=process.argv[4]==='home',phone=process.argv[4]==='phone';
 let html=`<style>*{box-sizing:border-box;margin:0}body{width:1920px;height:1080px;font-family:Inter;color:#fff;${bg};background-size:cover;background-position:center;position:relative}
 .p{position:absolute;top:64px;background:rgba(5,14,44,.95);border-radius:10px;overflow:hidden}
 .h{background:linear-gradient(90deg,#0b3fae,#0b2a78 65%,#d0021b 65.3%);padding:12px 22px;font-weight:800;font-size:25px}
@@ -33,7 +33,21 @@ if(home){
 <div class=p id=x><div class=h>UPCOMING FIXTURES</div>${d.fixtures.slice(0,5).map(f=>`<div class=f><span>${day(f)}</span><b>${esc(f.home)}</b><i>${esc(f.time)}</i><b>${esc(f.away)}</b></div>`).join('')}</div>
 <div class=p id=t><div class=h>PREMIER LEAGUE TABLE</div><div class=c>${half(d.table.slice(0,10),0)}${half(d.table.slice(10),10)}</div></div><div id=c>${esc(d.note||'')}</div>`;
 }
-(async()=>{const b=await chromium.launch(process.env.CI?{channel:'chrome'}:{}),p=await b.newPage({viewport:{width:1920,height:1080}});await p.setContent(html);await p.evaluate(()=>document.fonts.ready);if(!d.photos)await p.evaluate(()=>{
+// Phone version for a Galaxy Z Fold8 (1848x2448 inner, 1248x1972 cover): content stays in the middle 1480px so the
+// narrower cover screen doesn't crop it, with clear space for the lock screen clock and bottom shortcuts.
+if(phone){
+  const half=(a,o)=>`<table><tr><th><th class=n>Team<th>P<th>GD<th>Pts</tr>${a.map((r,i)=>`<tr><td style="--z:${zone(i+o)}">${i+o+1}<td class=n>${esc(r.team)}<td>${r.p}<td>${r.gd>0?'+':''}${r.gd}<td>${r.pts}</tr>`).join('')}</table>`;
+  const day=f=>esc(f.day.split(' ').map((w,i)=>i===1?w:w.slice(0,3)).join(' '));
+  html=html.slice(0,html.indexOf('</style>'))+`
+body{width:1848px;height:2448px;background:#0f4a24}#cv{position:absolute;left:-1252px;top:0;width:4352px;height:2448px}
+.p{left:184px;right:auto;width:1480px}.h{padding:14px 32px;font-size:40px}
+#t{top:680px;width:1480px;right:auto}#t .c{display:grid;grid-template-columns:1fr 1fr;gap:20px}table{font-size:42px}td,th{height:82px}th{height:56px;font-size:28px}td:first-child{width:86px;border-left-width:9px}.n{white-space:nowrap}
+#x{left:184px;top:1650px;width:1480px;padding-bottom:8px}.f{grid-template-columns:250px 1fr 170px 1fr;height:82px;padding:0 32px;font-size:42px}.f span{color:#ffd23f;font-size:34px;font-weight:600}.f b:first-child{text-align:left}.f b:nth-child(2){text-align:right}.f i{font-size:38px;margin:0 14px;padding:6px 0}
+#c{right:184px;bottom:222px;font-size:28px}</style><canvas id=cv width=1920 height=1080></canvas>
+<div class=p id=t><div class=h>PREMIER LEAGUE TABLE</div><div class=c>${half(d.table.slice(0,10),0)}${half(d.table.slice(10),10)}</div></div>
+<div class=p id=x><div class=h>UPCOMING FIXTURES</div>${d.fixtures.slice(0,5).map(f=>`<div class=f><span>${day(f)}</span><b>${esc(f.home)}</b><i>${esc(f.time)}</i><b>${esc(f.away)}</b></div>`).join('')}</div><div id=c>${esc(d.note||'')}</div>`;
+}
+(async()=>{const b=await chromium.launch(process.env.CI?{channel:'chrome'}:{}),p=await b.newPage(phone?{viewport:{width:1848,height:2448}}:{viewport:{width:1920,height:1080}});await p.setContent(html);await p.evaluate(()=>document.fonts.ready);if(!d.photos)await p.evaluate(()=>{
 const c=document.getElementById('cv').getContext('2d');let s=7;const R=()=>(s=(s*16807)%2147483647)/2147483647;
 let g=c.createLinearGradient(0,0,0,620);g.addColorStop(0,'#030818');g.addColorStop(1,'#16357f');c.fillStyle=g;c.fillRect(0,0,1920,1080);
 const top=x=>330+90*Math.pow((x-960)/960,2)*-1,bot=x=>690+50*Math.pow((x-960)/960,2);

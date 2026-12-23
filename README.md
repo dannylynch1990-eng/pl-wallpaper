@@ -5,3 +5,5 @@ Or point Projectivy's Overflight plugin at the raw link to `wallpaper.json`.
 To refresh it by hand: Actions > Update wallpaper > Run workflow.
 
 `home.jpg` is the version for a TV home screen (TV Launcher's custom wallpaper link).
+
+`phone.jpg` is the phone version, sized for a Galaxy Z Fold8.
